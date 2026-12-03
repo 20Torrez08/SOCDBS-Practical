@@ -1,0 +1,34 @@
+2a. It returns a set of rows (RETURNS TABLE (...)),
+shown by the RETURNS TABLE (mod_registered VARCHAR(10), grade CHAR(2), 
+grade_count BIGINT) declaration, RETURN QUERY, and the multi-row table displayed on the Generate Module Performance page.
+
+2b. Use RETURN NEXT inside a loop over query results instead of RETURN QUERY:
+
+'
+CREATE OR REPLACE FUNCTION get_modules_performance()
+RETURNS TABLE (
+    mod_registered VARCHAR(10),
+    grade CHAR(2),
+    grade_count BIGINT
+) AS $$
+DECLARE
+    rec RECORD;
+BEGIN
+    FOR rec IN
+        SELECT
+            smp.mod_registered AS r_mod,
+            smp.grade AS r_grade,
+            COUNT(*)::BIGINT AS r_cnt
+        FROM stud_mod_performance smp
+        GROUP BY smp.mod_registered, smp.grade
+        ORDER BY smp.grade, r_cnt
+    LOOP
+        mod_registered := rec.r_mod;
+        grade := rec.r_grade;
+        grade_count := rec.r_cnt;
+        RETURN NEXT;
+    END LOOP;
+    RETURN;
+END;
+$$ LANGUAGE plpgsql;
+'
